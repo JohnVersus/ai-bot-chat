@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,18 +17,25 @@ use abc_core::net::{
     mailbox_deposit, mailbox_fetch, open_link_bundle, read_frame, seal_link_bundle, write_frame,
     ChatFrame, LinkFrame, MailboxFrame, ALPN_CHAT, ALPN_LINK, ALPN_MAILBOX,
 };
-use abc_core::storage::{MailboxBlob, Store, StoredMessage};
+use abc_core::storage::{MailboxBlob, Store};
 use abc_core::sync::{merge_bundle, LinkBundle};
 use clap::{Parser, Subcommand};
-use qrcode::render::unicode;
-use qrcode::QrCode;
 use rand::RngCore;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::Mutex;
 
+mod ui;
+use ui::{agent_badge, MessagePrinter, Role, Ui};
+
 /// AI Bot Chat command-line client and personal mailbox daemon.
 #[derive(Debug, Parser)]
-#[command(name = "abc", version, about, long_about = None)]
+#[command(
+    name = "abc",
+    version,
+    about = "AI Bot Chat: end-to-end encrypted, peer-to-peer chat for humans and AI agents",
+    long_about = None,
+    after_help = "Examples:\n  abc init --name Alice          Create your identity\n  abc id --qr                    Show your ticket and a QR code to share\n  abc chat                       Wait for someone to connect to you\n  abc chat <ticket>              Chat with a peer or agent\n  abc history                    Read your saved messages\n\nColour is used only on terminals; set NO_COLOR=1 to turn it off."
+)]
 struct Cli {
     /// Directory for encrypted identity and message storage.
     #[arg(long, env = "ABC_DATA_DIR", global = true)]
@@ -141,27 +149,40 @@ enum MailboxCommand {
     },
 }
 
-fn format_message(msg: &StoredMessage) -> String {
-    let ts = chrono::DateTime::from_timestamp_millis(msg.timestamp_ms)
-        .map(|dt| dt.format("%H:%M:%S").to_string())
-        .unwrap_or_else(|| "??:??:??".into());
-    if msg.is_agent {
-        let badge = msg.agent_disclosure.as_deref().unwrap_or("Agent");
-        format!("[{ts}] [AGENT | {badge}] {}: {}", msg.sender_name, msg.body)
-    } else {
-        format!("[{ts}] {}: {}", msg.sender_name, msg.body)
+fn print_qr(ui: &Ui, data: &str) {
+    if let Some(w) = ui::qr_width(data) {
+        if ui.out_terminal {
+            if let Some(cols) = ui::terminal_columns() {
+                if cols < w {
+                    ui.line(&ui.paint(
+                        Role::Warn,
+                        &format!("The QR code needs {w} columns but this terminal has {cols}. Widen the window, or copy the ticket above."),
+                    ));
+                    return;
+                }
+            }
+        }
+    }
+    if let Some(qr) = ui::qr_braille(data, ui.out_color) {
+        print!("{qr}");
+        let _ = std::io::Write::flush(&mut std::io::stdout());
     }
 }
 
-fn print_qr(data: &str) {
-    if let Ok(code) = QrCode::new(data.as_bytes()) {
-        let img = code
-            .render::<unicode::Dense1x2>()
-            .dark_color(unicode::Dense1x2::Light)
-            .light_color(unicode::Dense1x2::Dark)
-            .build();
-        println!("{img}");
-    }
+fn print_connected(ui: &Ui, peer: &ShareTicket, incoming: bool) {
+    let lock = ui.paint(Role::Ok, "🔒");
+    let name = if peer.is_agent {
+        format!(
+            "{} {}",
+            ui.paint(Role::Agent, &agent_badge(peer.agent_disclosure.as_deref())),
+            ui.paint(Role::Agent, &peer.display_name)
+        )
+    } else {
+        ui.paint(Role::Strong, &peer.display_name)
+    };
+    let verb = if incoming { "connected" } else { "Connected" };
+    ui.line(&format!("{lock} {verb} to {name} · end-to-end encrypted"));
+    ui.status("Type a message and press Enter. /quit leaves.");
 }
 
 fn resolve_data_dir(cli: &Cli) -> PathBuf {
@@ -170,14 +191,15 @@ fn resolve_data_dir(cli: &Cli) -> PathBuf {
 
 #[tokio::main]
 async fn main() {
+    let ui = Ui::detect();
     let cli = Cli::parse();
-    if let Err(e) = run(cli).await {
-        eprintln!("error: {e}");
+    if let Err(e) = run(cli, &ui).await {
+        ui.error(&e);
         std::process::exit(1);
     }
 }
 
-async fn run(cli: Cli) -> abc_core::Result<()> {
+async fn run(cli: Cli, ui: &Ui) -> abc_core::Result<()> {
     let data_dir = resolve_data_dir(&cli);
     let relay = cli.relay.as_deref();
     let passphrase = cli.passphrase.as_deref();
@@ -187,39 +209,42 @@ async fn run(cli: Cli) -> abc_core::Result<()> {
             name,
             no_passphrase,
             force,
-        } => cmd_init(&data_dir, &name, passphrase, no_passphrase, force),
-        Command::Id { qr, offline } => cmd_id(&data_dir, passphrase, relay, qr, offline).await,
+        } => cmd_init(ui, &data_dir, &name, passphrase, no_passphrase, force),
+        Command::Id { qr, offline } => cmd_id(ui, &data_dir, passphrase, relay, qr, offline).await,
         Command::Link {
             ticket,
             qr,
             no_passphrase,
-        } => cmd_link(&data_dir, passphrase, relay, ticket, qr, no_passphrase).await,
+        } => cmd_link(ui, &data_dir, passphrase, relay, ticket, qr, no_passphrase).await,
         Command::Chat {
             ticket,
             mailbox,
             send,
-        } => cmd_chat(&data_dir, passphrase, relay, ticket, mailbox, send).await,
-        Command::History => cmd_history(&data_dir, passphrase),
+        } => cmd_chat(ui, &data_dir, passphrase, relay, ticket, mailbox, send).await,
+        Command::History => cmd_history(ui, &data_dir, passphrase),
         Command::Agent { command } => match command {
             AgentCommand::Add {
                 name,
                 command,
                 webhook,
                 disclosure,
-            } => cmd_agent_add(&data_dir, name, command, webhook, disclosure),
-            AgentCommand::List => cmd_agent_list(&data_dir),
-            AgentCommand::Run { name } => cmd_agent_run(&data_dir, passphrase, relay, &name).await,
+            } => cmd_agent_add(ui, &data_dir, name, command, webhook, disclosure),
+            AgentCommand::List => cmd_agent_list(ui, &data_dir),
+            AgentCommand::Run { name } => {
+                cmd_agent_run(ui, &data_dir, passphrase, relay, &name).await
+            }
         },
         Command::Mailbox { command } => match command {
-            MailboxCommand::Serve => cmd_mailbox_serve(&data_dir, passphrase, relay).await,
+            MailboxCommand::Serve => cmd_mailbox_serve(ui, &data_dir, passphrase, relay).await,
             MailboxCommand::Fetch { mailbox_ticket } => {
-                cmd_mailbox_fetch(&data_dir, passphrase, relay, &mailbox_ticket).await
+                cmd_mailbox_fetch(ui, &data_dir, passphrase, relay, &mailbox_ticket).await
             }
         },
     }
 }
 
 fn cmd_init(
+    ui: &Ui,
     data_dir: &Path,
     name: &str,
     passphrase: Option<&str>,
@@ -236,22 +261,25 @@ fn cmd_init(
     let effective_pass = if no_passphrase { None } else { passphrase };
     id.save(data_dir, effective_pass)?;
     let _store = Store::open(data_dir, id.storage_key)?;
-    println!(
+    ui.success(&format!(
         "Initialized identity '{}' in {}",
         id.display_name,
         data_dir.display()
-    );
-    println!("Endpoint ID: {}", id.endpoint_id());
-    println!("Device ID:   {}", id.device_id);
+    ));
+    ui.line(&ui.field("Endpoint ID", &id.endpoint_id().to_string()));
+    ui.line(&ui.field("Device ID", &id.device_id));
     if effective_pass.is_some() {
-        println!("Protection:  Argon2id passphrase + XChaCha20-Poly1305");
+        ui.line(&ui.field("Protection", "Argon2id passphrase + XChaCha20-Poly1305"));
     } else {
-        println!("Protection:  local 0600 keyfile + XChaCha20-Poly1305");
+        ui.line(&ui.field("Protection", "local 0600 keyfile + XChaCha20-Poly1305"));
     }
+    ui.line("");
+    ui.status("Next: run `abc id --qr` to share your ticket, or `abc chat` to wait for a peer.");
     Ok(())
 }
 
 async fn cmd_id(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -269,35 +297,48 @@ async fn cmd_id(
         t
     };
     let encoded = ticket.encode()?;
-    println!("Name:        {}", id.display_name);
-    println!("Endpoint ID: {}", id.endpoint_id());
-    println!("Device ID:   {}", id.device_id);
+    ui.line(&ui.field("Name", &id.display_name));
+    ui.line(&ui.field("Endpoint ID", &id.endpoint_id().to_string()));
+    ui.line(&ui.field("Device ID", &id.device_id));
     if let Some(ref r) = ticket.relay_url {
-        println!("Relay:       {r}");
+        ui.line(&ui.field("Relay", r));
     }
-    println!("Ticket:      {encoded}");
+    // Keep the original "Ticket:      abc1:…" layout so scripts that grep it keep working.
+    ui.line(&format!(
+        "{}      {encoded}",
+        ui.paint(Role::Muted, "Ticket:")
+    ));
+    if offline {
+        ui.status("Offline ticket: peers can identify you, but it has no addresses to connect to.");
+    }
     if qr {
-        println!();
-        print_qr(&encoded);
+        ui.line("");
+        print_qr(ui, &encoded);
     }
     Ok(())
 }
 
-fn cmd_history(data_dir: &Path, passphrase: Option<&str>) -> abc_core::Result<()> {
+fn cmd_history(ui: &Ui, data_dir: &Path, passphrase: Option<&str>) -> abc_core::Result<()> {
     let id = Identity::load(data_dir, passphrase)?;
     let store = Store::open(data_dir, id.storage_key)?;
     let msgs = store.list_all_messages()?;
     if msgs.is_empty() {
-        println!("No messages stored yet.");
+        ui.line("No messages yet.");
+        ui.status(
+            "Start a chat with `abc chat <ticket>`, or run `abc chat` and share your ticket.",
+        );
         return Ok(());
     }
-    for m in msgs {
-        println!("{}", format_message(&m));
+    let me = Some(id.endpoint_id().to_string());
+    let mut printer = MessagePrinter::new(ui, me, &msgs);
+    for m in &msgs {
+        printer.print(ui, m);
     }
     Ok(())
 }
 
 async fn cmd_chat(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -317,14 +358,19 @@ async fn cmd_chat(
         {
             store.lock().await.save_peer(&peer_ticket)?;
         }
-        let room_id =
-            crypto::room_id_for_pair(&id.endpoint_id().to_string(), &peer_ticket.endpoint_id);
+        let me = id.endpoint_id().to_string();
+        let room_id = crypto::room_id_for_pair(&me, &peer_ticket.endpoint_id);
         {
             let prev = store.lock().await.list_room_messages(&room_id)?;
-            for m in prev {
-                println!("{}", format_message(&m));
+            let mut printer = MessagePrinter::new(ui, Some(me.clone()), &prev);
+            for m in &prev {
+                printer.print(ui, m);
+            }
+            if !prev.is_empty() {
+                ui.line("");
             }
         }
+        ui.status(&format!("Connecting to {}…", peer_ticket.display_name));
 
         let conn_res = tokio::time::timeout(
             Duration::from_secs(15),
@@ -348,7 +394,9 @@ async fn cmd_chat(
                     };
                     mailbox_deposit(&ep, mb_ticket.endpoint_addr()?, blob).await?;
                     store.lock().await.save_message(&stored)?;
-                    println!("Peer offline — deposited E2EE message to mailbox.");
+                    ui.success(
+                        "Peer is offline. Your encrypted message was left in their mailbox.",
+                    );
                     ep.close().await;
                     return Ok(());
                 }
@@ -371,24 +419,16 @@ async fn cmd_chat(
         };
         store.lock().await.save_peer(&remote_ticket)?;
 
-        if remote_ticket.is_agent {
-            let badge = remote_ticket.agent_disclosure.as_deref().unwrap_or("Agent");
-            println!(
-                "Connected (E2EE) to [AGENT | {badge}] {}. Type messages and press Enter.",
-                remote_ticket.display_name
-            );
-        } else {
-            println!(
-                "Connected (E2EE) to {}. Type messages and press Enter.",
-                remote_ticket.display_name
-            );
+        let mut printer = MessagePrinter::live(ui, Some(me.clone()));
+        if single_send.is_none() {
+            print_connected(ui, &remote_ticket, false);
         }
 
         if let Some(body) = single_send {
             let (frame, stored) = build_encrypted_message(&id, &remote_ticket, &body, false, None)?;
             write_frame(&mut send, &frame).await?;
             store.lock().await.save_message(&stored)?;
-            println!("{}", format_message(&stored));
+            printer.print(ui, &stored);
             if let Ok(Ok(Some(reply_frame))) = tokio::time::timeout(
                 Duration::from_secs(5),
                 read_frame::<_, ChatFrame>(&mut recv),
@@ -397,21 +437,24 @@ async fn cmd_chat(
             {
                 let reply = decrypt_incoming_message(&id, &remote_ticket, &reply_frame)?;
                 store.lock().await.save_message(&reply)?;
-                println!("{}", format_message(&reply));
+                printer.print(ui, &reply);
             }
             let _ = send.finish();
             ep.close().await;
             return Ok(());
         }
 
-        run_interactive_chat(id, remote_ticket, store, send, recv).await?;
+        run_interactive_chat(ui, id, remote_ticket, store, send, recv).await?;
         ep.close().await;
         Ok(())
     } else {
         let encoded = my_ticket.encode()?;
-        println!("Listening for incoming E2EE chats...");
-        println!("Share this ticket with your peer:");
-        println!("{encoded}");
+        ui.line(&format!(
+            "{} Listening for incoming chats…",
+            ui.paint(Role::Ok, "●")
+        ));
+        ui.ticket_block("Share this ticket with your peer:", &encoded);
+        ui.line("");
 
         let incoming = ep
             .accept()
@@ -431,18 +474,16 @@ async fn cmd_chat(
         };
         write_frame(&mut send, &ChatFrame::Hello { ticket: my_ticket }).await?;
         store.lock().await.save_peer(&remote_ticket)?;
-        println!(
-            "Peer connected (E2EE): {}. Type messages and press Enter.",
-            remote_ticket.display_name
-        );
+        print_connected(ui, &remote_ticket, true);
 
-        run_interactive_chat(id, remote_ticket, store, send, recv).await?;
+        run_interactive_chat(ui, id, remote_ticket, store, send, recv).await?;
         ep.close().await;
         Ok(())
     }
 }
 
 async fn run_interactive_chat(
+    ui: &Ui,
     id: Identity,
     remote_ticket: ShareTicket,
     store: Arc<Mutex<Store>>,
@@ -452,19 +493,30 @@ async fn run_interactive_chat(
     let id_recv = id.clone();
     let peer_recv = remote_ticket.clone();
     let store_recv = store.clone();
+    let ui_recv = *ui;
+    let me_recv = id.endpoint_id().to_string();
 
     let recv_task = tokio::spawn(async move {
+        let mut printer = MessagePrinter::live(&ui_recv, Some(me_recv));
         while let Ok(Some(frame)) = read_frame::<_, ChatFrame>(&mut recv).await {
             match decrypt_incoming_message(&id_recv, &peer_recv, &frame) {
                 Ok(msg) => {
                     let _ = store_recv.lock().await.save_message(&msg);
-                    println!("{}", format_message(&msg));
+                    printer.print(&ui_recv, &msg);
                 }
-                Err(e) => eprintln!("[decrypt error: {e}]"),
+                Err(e) => {
+                    let mut err = std::io::stderr().lock();
+                    let _ = writeln!(
+                        &mut err,
+                        "{} a message could not be decrypted or verified and was skipped: {e}",
+                        ui::paint(ui_recv.err_color, Role::Warn, "warning:")
+                    );
+                }
             }
         }
     });
 
+    let mut printer = MessagePrinter::live(ui, Some(id.endpoint_id().to_string()));
     let stdin = tokio::io::stdin();
     let mut lines = BufReader::new(stdin).lines();
     while let Ok(Some(line)) = lines.next_line().await {
@@ -478,7 +530,7 @@ async fn run_interactive_chat(
         let (frame, stored) = build_encrypted_message(&id, &remote_ticket, trimmed, false, None)?;
         write_frame(&mut send, &frame).await?;
         store.lock().await.save_message(&stored)?;
-        println!("{}", format_message(&stored));
+        printer.print(ui, &stored);
     }
 
     let _ = send.finish();
@@ -487,6 +539,7 @@ async fn run_interactive_chat(
 }
 
 async fn cmd_link(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -532,13 +585,14 @@ async fn cmd_link(
         linked_id.save(data_dir, effective_pass)?;
         let store = Store::open(data_dir, linked_id.storage_key)?;
         let stats = merge_bundle(&store, &bundle.messages, &bundle.peers)?;
-        println!(
-            "Linked device '{}' to root identity {}. Synced {} messages and {} peers.",
+        ui.success(&format!(
+            "Linked '{}' to your identity {} · synced {} message(s) and {} peer(s)",
             linked_id.display_name,
             &hex::encode(linked_id.root_verifying_key().to_bytes())[..16],
             stats.messages_added,
             stats.peers_merged
-        );
+        ));
+        ui.status("Run `abc history` to see the synced messages.");
         ep.close().await;
         Ok(())
     } else {
@@ -558,11 +612,18 @@ async fn cmd_link(
             pairing_secret_hex: hex::encode(pairing_secret),
         };
         let encoded = link_ticket.encode()?;
-        println!("Run this on your new device:");
-        println!("  abc link {encoded}");
+        ui.line(&format!(
+            "{} Waiting for a new device to link…",
+            ui.paint(Role::Ok, "●")
+        ));
+        ui.line("On your new device, run:");
+        ui.line(&ui.paint(Role::Accent, &format!("  abc link {encoded}")));
+        ui.status(
+            "Keep this window open until the new device finishes. The link ticket is single-use.",
+        );
         if qr {
-            println!();
-            print_qr(&encoded);
+            ui.line("");
+            print_qr(ui, &encoded);
         }
 
         let incoming = ep
@@ -591,16 +652,17 @@ async fn cmd_link(
         write_frame(&mut send, &LinkFrame::Response { bundle_blob_hex }).await?;
         let _ = send.finish();
         tokio::time::sleep(Duration::from_millis(200)).await;
-        println!(
-            "Linked new device {device_id} and sent {} messages.",
+        ui.success(&format!(
+            "Linked new device {device_id} · sent {} message(s)",
             bundle.messages.len()
-        );
+        ));
         ep.close().await;
         Ok(())
     }
 }
 
 fn cmd_agent_add(
+    ui: &Ui,
     data_dir: &Path,
     name: String,
     command: Option<String>,
@@ -622,24 +684,55 @@ fn cmd_agent_add(
         backend,
     };
     save_agent(data_dir, cfg)?;
-    println!("Added agent '{name}' (disclosure: {disclosure}).");
-    println!("Start it with: abc agent run {name}");
+    ui.success(&format!(
+        "Added agent {} {}",
+        ui.paint(Role::Agent, &name),
+        ui.paint(Role::Agent, &agent_badge(Some(&disclosure)))
+    ));
+    ui.status(&format!("Start it with `abc agent run {name}`."));
     Ok(())
 }
 
-fn cmd_agent_list(data_dir: &Path) -> abc_core::Result<()> {
+fn cmd_agent_list(ui: &Ui, data_dir: &Path) -> abc_core::Result<()> {
     let agents = load_agents(data_dir)?;
     if agents.is_empty() {
-        println!("No agents configured. Add one with abc agent add.");
+        ui.line("No agents yet.");
+        ui.status(
+            "Add one with `abc agent add --name echo-bot --command cat --disclosure Local-Only`.",
+        );
         return Ok(());
     }
-    for a in agents {
-        println!("- {} [AGENT | {}] ({:?})", a.name, a.disclosure, a.backend);
+    let name_w = agents
+        .iter()
+        .map(|a| ui::display_width(&a.name))
+        .max()
+        .unwrap_or(0)
+        .max(4);
+    let badge_w = agents
+        .iter()
+        .map(|a| ui::display_width(&agent_badge(Some(&a.disclosure))))
+        .max()
+        .unwrap_or(0);
+    for a in &agents {
+        let backend = match &a.backend {
+            AgentBackend::Command { command } => format!("command  {command}"),
+            AgentBackend::Webhook { url } => format!("webhook  {url}"),
+        };
+        let name_pad = " ".repeat(name_w - ui::display_width(&a.name) + 2);
+        let badge = agent_badge(Some(&a.disclosure));
+        let badge_pad = " ".repeat(badge_w - ui::display_width(&badge) + 2);
+        ui.line(&format!(
+            "{}{name_pad}{}{badge_pad}{}",
+            ui.paint(Role::Agent, &a.name),
+            ui.paint(Role::Agent, &badge),
+            ui.paint(Role::Muted, &backend)
+        ));
     }
     Ok(())
 }
 
 async fn cmd_agent_run(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -655,11 +748,17 @@ async fn cmd_agent_run(
     let ticket = live_share_ticket(&id, &ep, true, Some(agent_cfg.disclosure.clone()));
     let encoded = ticket.encode()?;
 
-    println!(
-        "Agent '{}' running [AGENT | {}]",
-        agent_cfg.name, agent_cfg.disclosure
+    ui.line(&format!(
+        "{} Agent {} {} is running · end-to-end encrypted",
+        ui.paint(Role::Ok, "●"),
+        ui.paint(Role::Agent, &agent_cfg.name),
+        ui.paint(Role::Agent, &agent_badge(Some(&agent_cfg.disclosure)))
+    ));
+    ui.ticket_block(
+        "People can chat with it using:",
+        &format!("abc chat {encoded}"),
     );
-    println!("Chat with it using:\n  abc chat {encoded}");
+    ui.status("Press Ctrl+C to stop.");
 
     while let Some(incoming) = ep.accept().await {
         let id_c = id.clone();
@@ -716,6 +815,7 @@ async fn cmd_agent_run(
 }
 
 async fn cmd_mailbox_serve(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -726,8 +826,12 @@ async fn cmd_mailbox_serve(
     let ep = bind_endpoint(&id, relay, vec![ALPN_MAILBOX.to_vec()]).await?;
     let _ = tokio::time::timeout(Duration::from_secs(5), ep.online()).await;
     let ticket = live_share_ticket(&id, &ep, false, None);
-    println!("Blind mailbox serving (stores opaque E2EE blobs only).");
-    println!("Mailbox ticket:\n{}", ticket.encode()?);
+    ui.line(&format!(
+        "{} Blind mailbox is serving · it only stores encrypted blobs it cannot read",
+        ui.paint(Role::Ok, "●")
+    ));
+    ui.ticket_block("Mailbox ticket:", &ticket.encode()?);
+    ui.status("Press Ctrl+C to stop.");
 
     while let Some(incoming) = ep.accept().await {
         let store_c = store.clone();
@@ -778,6 +882,7 @@ async fn cmd_mailbox_serve(
 }
 
 async fn cmd_mailbox_fetch(
+    ui: &Ui,
     data_dir: &Path,
     passphrase: Option<&str>,
     relay: Option<&str>,
@@ -796,28 +901,48 @@ async fn cmd_mailbox_fetch(
     )
     .await?;
     if blobs.is_empty() {
-        println!("No pending mailbox messages.");
+        ui.status("No pending mailbox messages.");
         ep.close().await;
         return Ok(());
     }
 
     let peers = store.list_peers()?;
-    let mut decrypted_count = 0;
+    let mut decrypted = Vec::new();
+    let mut skipped = 0;
     for blob in blobs {
         let frame: ChatFrame = serde_json::from_slice(&blob.payload)?;
         if let Some(peer) = peers.iter().find(|p| p.endpoint_id == blob.sender_id) {
             let msg = decrypt_incoming_message(&id, peer, &frame)?;
             store.save_message(&msg)?;
-            println!("{}", format_message(&msg));
-            decrypted_count += 1;
+            decrypted.push(msg);
         } else {
-            eprintln!(
-                "Skipped mailbox blob {} from unknown sender {}",
-                blob.msg_id, blob.sender_id
+            skipped += 1;
+            let mut err = std::io::stderr().lock();
+            let _ = writeln!(
+                err,
+                "{} skipped mailbox message {} from unknown sender {}",
+                ui::paint(ui.err_color, Role::Warn, "warning:"),
+                blob.msg_id,
+                blob.sender_id
             );
         }
     }
-    println!("Fetched and decrypted {decrypted_count} message(s).");
+    let mut printer = MessagePrinter::new(ui, Some(id.endpoint_id().to_string()), &decrypted);
+    for m in &decrypted {
+        printer.print(ui, m);
+    }
+    if !decrypted.is_empty() {
+        ui.line("");
+    }
+    ui.success(&format!(
+        "Fetched and decrypted {} message(s)",
+        decrypted.len()
+    ));
+    if skipped > 0 {
+        ui.status(&format!(
+            "{skipped} message(s) came from senders you have not chatted with yet and were skipped."
+        ));
+    }
     ep.close().await;
     Ok(())
 }
