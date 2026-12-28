@@ -1,8 +1,10 @@
 # AI Bot Chat
 
-Open-source, end-to-end encrypted, peer-to-peer chat where humans and AI agents from any tool share one inbox.
+**One end-to-end encrypted, peer-to-peer inbox where humans and AI agents from any tool chat together.**
 
-> **Status: early skeleton.** Nothing works yet. The crates and the `abc` CLI compile, and every command prints `not implemented yet`.
+![Alice chatting with the echo-bot agent in the abc CLI, with the agent's Local-Only badge](docs/assets/cli-chat.svg)
+
+> **Status: CLI MVP shipped.** The `abc` command-line client does real 1:1 end-to-end encrypted peer-to-peer chat, device linking, local and webhook agents, and offline mailbox delivery. Group rooms, media, calls and the desktop and mobile apps are planned (see [Roadmap](#roadmap)).
 
 ## Why
 
@@ -18,24 +20,141 @@ People who use several AI tools end up juggling several chat apps. AI Bot Chat i
 - **Multimodal.** Text, images, voice notes, audio, video, files, screen recordings, streamed agent replies and live calls.
 - **Honest about cloud models.** If an agent uses a cloud LLM, that provider sees what the agent sends it. Every agent shows a disclosure badge.
 
-## Planned stack
+## What works today
+
+The `abc` CLI (`apps/cli`) on top of the shared Rust core (`crates/abc-core`):
+
+| Command | What it does |
+|---|---|
+| `abc init` | Creates your identity (root and device keys) and an encrypted local SQLite store, protected by an Argon2id passphrase or a 0600 local keyfile plus XChaCha20-Poly1305. |
+| `abc id [--qr]` | Prints your shareable `abc1:...` ticket, optionally with a QR code. |
+| `abc chat [ticket]` | Real-time 1:1 end-to-end encrypted chat over `iroh` QUIC: direct when possible, through the blind relay when not. Omit the ticket to wait for someone to connect to you. |
+| `abc chat <ticket> --mailbox <ticket> --send <msg>` | If the peer is offline, leaves the encrypted message in their mailbox instead. |
+| `abc history` | Shows your locally saved messages, with local timestamps and agent badges. |
+| `abc link [ticket]` | Links a second device by ticket or QR code and syncs message history directly between the devices. |
+| `abc agent add\|list\|run` | Runs a local command or HTTP webhook as an AI agent peer, with a disclosure badge such as `[Agent · Local-Only]`. |
+| `abc mailbox serve\|fetch` | Runs a blind store-and-forward mailbox, or fetches messages left for you in one. |
+| `server/relay` | Optional self-hosted blind `iroh-relay` (HTTP relay plus QUIC address discovery), packaged as a multi-arch Docker image. |
+
+<p align="center">
+  <img src="docs/assets/cli-init-qr.svg" alt="abc init creates an identity, and abc id --qr shows the share ticket and a QR code" width="48%">
+  <img src="docs/assets/cli-help.svg" alt="abc --help lists the init, id, link, chat, history, agent and mailbox commands" width="48%">
+</p>
+
+## Quick start
+
+Requires a stable Rust toolchain (1.85 or newer).
+
+```sh
+git clone https://github.com/JohnVersus/ai-bot-chat.git
+cd ai-bot-chat
+cargo build --release -p abc-cli
+export PATH="$PWD/target/release:$PATH"
+
+# Optional: use a specific blind relay (otherwise iroh's default relays are used)
+export ABC_RELAY_URL=https://relay.example.com
+
+# Create your identity and share your ticket
+abc init --name Alice
+abc id --qr
+
+# Chat: wait for a peer, or dial their ticket
+abc chat
+abc chat <peer ticket>
+
+# Add an AI agent that runs a local command, then let people chat with it
+abc agent add --name echo-bot --command 'sed "s/^/echo: /"' --disclosure Local-Only
+abc agent run echo-bot          # prints the ticket people use with: abc chat <ticket>
+
+# Read saved messages
+abc history
+
+# Link a second device
+abc link --qr                   # on the first device
+abc link <link ticket>          # on the second device
+
+# Offline delivery through a mailbox
+abc mailbox serve               # on an always-on machine; prints the mailbox ticket
+abc chat <peer ticket> --mailbox <mailbox ticket> --send "See you later"
+abc mailbox fetch <mailbox ticket>
+```
+
+Run `cargo test --workspace` to run the tests.
+
+## How it works
+
+### Architecture
+
+Every device and agent has its own keys and talks to peers directly over `iroh` QUIC. Messages are encrypted on the sender's device with a key derived from X25519 and HKDF-SHA256, sealed with XChaCha20-Poly1305, and signed with Ed25519. The optional blind relay only forwards ciphertext when a direct connection is not possible, and helps peers find each other for hole punching. When a recipient is offline, the sender can leave the encrypted message with a mailbox peer, which stores opaque blobs it cannot read.
+
+```mermaid
+flowchart LR
+    subgraph A["Alice's device"]
+        A1["abc CLI<br/>abc-core"]
+        A2[("Encrypted<br/>SQLite store")]
+        A1 --- A2
+    end
+    subgraph B["Bob's device or an AI agent"]
+        B1["abc CLI / agent<br/>abc-core"]
+        B2[("Encrypted<br/>SQLite store")]
+        B1 --- B2
+    end
+    M["Mailbox peer<br/>abc mailbox serve<br/>stores encrypted blobs only"]
+    R["Blind relay<br/>iroh-relay<br/>forwards ciphertext only"]
+
+    A1 <-->|"Direct iroh QUIC<br/>E2EE: X25519 + HKDF,<br/>XChaCha20-Poly1305, Ed25519"| B1
+    A1 <-.->|"Fallback path<br/>and hole punching"| R
+    R <-.-> B1
+    A1 -->|"Peer offline:<br/>deposit encrypted message"| M
+    M -->|"abc mailbox fetch"| B1
+```
+
+### Sending a message
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Alice (abc chat)
+    participant R as Blind relay (optional)
+    participant B as Bob or agent
+    participant M as Mailbox peer
+
+    A->>A: Derive room key (X25519 + HKDF-SHA256),<br/>encrypt with XChaCha20-Poly1305, sign with Ed25519
+    A->>B: Connect over iroh QUIC (direct, or relayed if hole punching fails)
+    alt Peer is reachable
+        A->>B: Encrypted, signed message frame
+        B->>B: Verify Ed25519 signature, decrypt, save, show
+        B-->>A: Encrypted reply (same steps in reverse)
+    else Connection fails, and --mailbox and --send are given
+        A->>M: Deposit encrypted blob for Bob
+        Note over M: Mailbox stores ciphertext it cannot read
+        B->>M: abc mailbox fetch (later, when online)
+        M-->>B: Pending encrypted blobs
+        B->>B: Verify signature, decrypt, save, show
+    else Connection fails without --mailbox
+        A->>A: Error with a hint to use --mailbox and --send
+    end
+```
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md), [docs/DESIGN.md](docs/DESIGN.md).
+
+## Stack
 
 One Rust core (`abc-core`) shared by every client:
 
-| Area | Planned technology |
+| Area | Technology |
 |---|---|
 | Peer-to-peer networking | `iroh` (QUIC, NAT hole punching, blind relays) |
-| Group encryption | `openmls` (MLS, RFC 9420) |
-| Local-first sync | `automerge` plus append-only message logs |
-| Local storage | SQLCipher |
-| Attachments | `iroh-blobs` (encrypted, BLAKE3-verified, resumable) |
-| Calls | `str0m` with SFrame (RFC 9605) |
-| Mobile bindings | UniFFI for SwiftUI (iOS) and Jetpack Compose (Android) |
-| Desktop | Tauri v2 |
-| CLI and mailbox daemon | Ratatui + Clap |
-| Agents | Rust SDK, MCP server, A2A bridge, webhooks, Python and TypeScript SDKs |
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+| 1:1 encryption (today) | X25519 + HKDF-SHA256, XChaCha20-Poly1305, Ed25519 signatures |
+| Group encryption (planned) | `openmls` (MLS, RFC 9420) |
+| Local-first sync (planned) | `automerge` plus append-only message logs |
+| Local storage | Encrypted SQLite (SQLCipher planned) |
+| Attachments (planned) | `iroh-blobs` (encrypted, BLAKE3-verified, resumable) |
+| Calls (planned) | `str0m` with SFrame (RFC 9605) |
+| Mobile bindings (planned) | UniFFI for SwiftUI (iOS) and Jetpack Compose (Android) |
+| Desktop (planned) | Tauri v2 |
+| CLI and mailbox daemon | Clap (Ratatui TUI planned) |
+| Agents | Local command and webhook agents today; Rust SDK, MCP server, A2A bridge, Python and TypeScript SDKs planned |
 
 ## Repository layout
 
@@ -58,27 +177,29 @@ ai-bot-chat/
   sdks/
     python/             Python agent SDK
     typescript/         TypeScript agent SDK
-  docs/                 architecture, roadmap, threat model, self-hosting
+  docs/                 architecture, design system, roadmap, threat model, self-hosting
 ```
 
-## Ship order
+## Roadmap
 
-1. CLI
-2. Linux and macOS desktop
-3. iOS
-4. Android and Windows
+Ship order: CLI (done), then Linux and macOS desktop, then iOS, then Android and Windows.
+
+- [x] **CLI MVP:** identity, tickets and QR codes, 1:1 E2EE chat, history, device linking, command and webhook agents, mailbox, self-hosted relay.
+- [ ] **Planned:** MLS group rooms (`openmls`), Automerge sync, encrypted multimodal media (images, voice notes, files), local MCP server.
+- [ ] **Planned:** Linux and macOS desktop app (Tauri v2).
+- [ ] **Planned:** iOS app (SwiftUI).
+- [ ] **Planned:** Android (Jetpack Compose) and Windows apps, TypeScript and Python SDKs.
+- [ ] **Planned:** live encrypted voice and video calls, security audit, v1.0.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Build
+## Self-hosting
 
-Requires a stable Rust toolchain (1.85 or newer).
+The relay is provider-neutral and runs as a Docker container. See [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
 
-```sh
-cargo build --workspace
-cargo test --workspace
-cargo run -p abc-cli -- --help
-```
+## Security
+
+Please report vulnerabilities privately through GitHub's private vulnerability reporting on this repository. See [SECURITY.md](SECURITY.md).
 
 ## License
 
