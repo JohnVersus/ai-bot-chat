@@ -4,7 +4,7 @@
 
 ![Alice chatting with the echo-bot agent in the abc CLI, with the agent's Local-Only badge](docs/assets/cli-chat.svg)
 
-> **Status: CLI MVP shipped.** The `abc` command-line client does real 1:1 end-to-end encrypted peer-to-peer chat, device linking, local and webhook agents, and offline mailbox delivery. Group rooms, media, calls and the desktop and mobile apps are planned (see [Roadmap](#roadmap)).
+> **Status: CLI and Desktop app (macOS & Linux) shipped.** Both the `abc` CLI and the Tauri desktop app do real 1:1 end-to-end encrypted peer-to-peer chat, local and webhook agents, and encrypted local storage. Group rooms, media, calls and mobile apps are next (see [Roadmap](#roadmap)).
 
 ## Why
 
@@ -40,6 +40,23 @@ The `abc` CLI (`apps/cli`) on top of the shared Rust core (`crates/abc-core`):
   <img src="docs/assets/cli-init-qr.svg" alt="abc init creates an identity, and abc id --qr shows the share ticket and a QR code" width="48%">
   <img src="docs/assets/cli-help.svg" alt="abc --help lists the init, id, link, chat, history, agent and mailbox commands" width="48%">
 </p>
+
+## Desktop app (macOS & Linux)
+
+Download the latest universal macOS `.dmg` (Apple Silicon & Intel) or Linux AppImage / `.deb` from [GitHub Releases](https://github.com/JohnVersus/ai-bot-chat/releases), or build from [`apps/desktop`](apps/desktop/README.md).
+
+The desktop app uses the same Rust core (`abc-core`) and `~/.abc` encrypted profile folder as the `abc` CLI, and includes a guided first-run onboarding flow (profile setup, optional chat lock passphrase, QR code & share ticket, and adding your first contact or AI agent).
+
+### First launch on macOS
+
+> **Not notarized yet:** The macOS build is ad-hoc signed and not yet Apple-notarized, so macOS Gatekeeper will warn on first launch.
+
+1. Open the `.dmg` and drag **AI Bot Chat** to **Applications**.
+2. **Right-click** **AI Bot Chat** in Applications and choose **Open** (then confirm **Open**).
+3. Or clear the quarantine attribute in Terminal:
+   ```sh
+   xattr -dr com.apple.quarantine "/Applications/AI Bot Chat.app"
+   ```
 
 ## Quick start
 
