@@ -1,0 +1,10 @@
+[package]
+name = "abc-core"
+description = "AI Bot Chat core: identity, end-to-end encryption, peer-to-peer networking, local-first sync, storage, media and agents."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "Apache-2.0 OR MIT"
+
+[dependencies]

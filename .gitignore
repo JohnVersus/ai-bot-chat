@@ -1,0 +1,28 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Local data created by `abc` (never commit keys or message stores)
+/.abc/
+*.sqlite
+*.sqlite3
+*.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Node (sdks/typescript, later)
+node_modules/
+
+# Python (sdks/python, later)
+__pycache__/
+*.pyc
+.venv/

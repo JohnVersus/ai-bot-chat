@@ -1,0 +1,14 @@
+[package]
+name = "abc-relay"
+description = "Optional blind relay and encrypted mailbox server for AI Bot Chat."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "abc-relay"
+path = "src/main.rs"
+
+[dependencies]

@@ -1,0 +1,9 @@
+target/
+.git/
+.github/
+docs/
+apps/desktop/
+apps/ios/
+apps/android/
+sdks/
+**/.DS_Store

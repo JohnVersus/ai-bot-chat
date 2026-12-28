@@ -1,0 +1,11 @@
+[package]
+name = "abc-mcp"
+description = "Local MCP server that exposes AI Bot Chat rooms to MCP clients such as coding agents and assistants."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+abc-core.workspace = true

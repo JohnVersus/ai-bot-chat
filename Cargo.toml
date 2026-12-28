@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/abc-core",
+  "crates/abc-ffi",
+  "crates/abc-sdk",
+  "crates/abc-mcp",
+  "apps/cli",
+  "server/relay",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+repository = "https://github.com/JohnVersus/ai-bot-chat"
+
+[workspace.dependencies]
+abc-core = { path = "crates/abc-core", version = "0.0.1" }
+clap = { version = "4", features = ["derive"] }

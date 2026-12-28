@@ -1,0 +1,11 @@
+[package]
+name = "abc-ffi"
+description = "UniFFI bindings that expose abc-core to the native Swift (iOS) and Kotlin (Android) apps."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+abc-core.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "abc-sdk"
+description = "Rust SDK that lets AI agents join AI Bot Chat rooms as first-class, end-to-end encrypted peers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+abc-core.workspace = true

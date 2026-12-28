@@ -1,0 +1,16 @@
+[package]
+name = "abc-cli"
+description = "abc: the AI Bot Chat command-line client and personal mailbox daemon."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "abc"
+path = "src/main.rs"
+
+[dependencies]
+abc-core.workspace = true
+clap.workspace = true
