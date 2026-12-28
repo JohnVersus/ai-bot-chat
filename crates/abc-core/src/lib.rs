@@ -1,26 +1,22 @@
 //! AI Bot Chat core library.
 //!
-//! `abc-core` is the shared Rust core behind every AI Bot Chat client: the CLI
-//! and personal mailbox daemon, the Tauri desktop apps, and (through
-//! [`abc-ffi`]) the native iOS and Android apps. It also backs the agent SDK.
+//! `abc-core` is the shared Rust core behind AI Bot Chat clients.
 //!
-//! Design goals from the architecture spec:
+//! Phase 1 (CLI MVP) implements:
+//! - Local cryptographic identity (Ed25519 root + device keys, X25519 E2EE key,
+//!   iroh peer key) encrypted at rest with Argon2id + XChaCha20-Poly1305.
+//! - Shareable peer tickets and QR-friendly device-link tickets.
+//! - Peer-to-peer 1:1 chat over `iroh` (QUIC with hole punching and blind relay
+//!   fallback) with application-layer X25519 + HKDF-SHA256 + XChaCha20-Poly1305
+//!   end-to-end encryption and Ed25519 message signatures.
+//! - Encrypted local SQLite storage with an append-only message log per room.
+//! - Device linking and append-only history sync between linked devices.
+//! - Agent peer hooks (local command pipe or HTTP webhook) with explicit
+//!   disclosure badges.
+//! - Minimal blind store-and-forward mailbox protocol for offline peers.
 //!
-//! - Humans and AI agents are first-class, equal members of the same rooms.
-//! - No third party sits in the message path: traffic is peer to peer, and any
-//!   relay or mailbox only ever sees ciphertext.
-//! - End-to-end encryption for 1:1 chats, group rooms, attachments and calls.
-//! - Serverless multi-device sync, with an optional blind mailbox for offline
-//!   delivery.
-//!
-//! Planned building blocks (not wired in yet): `iroh` for peer-to-peer QUIC,
-//! `openmls` for RFC 9420 group encryption, `automerge` for CRDT state,
-//! SQLCipher for local storage, `iroh-blobs` for encrypted attachments and
-//! `str0m` with SFrame for calls.
-//!
-//! Everything here is a stub until the CLI MVP work begins.
-//!
-//! [`abc-ffi`]: https://github.com/JohnVersus/ai-bot-chat/tree/main/crates/abc-ffi
+//! MLS group encryption, multimodal attachments and live calls are planned for
+//! later phases (see `docs/ROADMAP.md`).
 
 #![forbid(unsafe_code)]
 
@@ -32,16 +28,38 @@ pub mod net;
 pub mod storage;
 pub mod sync;
 
+use thiserror::Error;
+
 /// Version of the AI Bot Chat wire protocol implemented by this build.
-///
-/// Peers and agents can compare this value to check that they speak the same
-/// protocol version.
-pub const PROTOCOL_VERSION: u32 = 0;
+pub const PROTOCOL_VERSION: u32 = 1;
 
 /// Returns the crate version string.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
+
+/// Top-level error type for `abc-core`.
+#[derive(Debug, Error)]
+pub enum Error {
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("serialization error: {0}")]
+    Serde(#[from] serde_json::Error),
+    #[error("database error: {0}")]
+    Db(#[from] rusqlite::Error),
+    #[error("crypto error: {0}")]
+    Crypto(String),
+    #[error("identity error: {0}")]
+    Identity(String),
+    #[error("ticket error: {0}")]
+    Ticket(String),
+    #[error("network error: {0}")]
+    Net(String),
+    #[error("agent error: {0}")]
+    Agent(String),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
 
 #[cfg(test)]
 mod tests {

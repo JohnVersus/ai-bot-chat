@@ -21,6 +21,11 @@
 #![forbid(unsafe_code)]
 
 /// Planned MCP tool names.
+/// Returns the wire protocol version of the linked core.
+pub fn protocol_version() -> u32 {
+    abc_core::PROTOCOL_VERSION
+}
+
 pub const TOOLS: [&str; 3] = ["send_message", "read_room", "upload_media"];
 
 #[cfg(test)]
