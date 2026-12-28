@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#138480"/>
+      <stop offset="100%" stop-color="#0B5452"/>
+    </linearGradient>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#bg)"/>
+  <!-- Main chat bubble -->
+  <path d="M256 320 C256 268 298 226 350 226 L674 226 C726 226 768 268 768 320 L768 564 C768 616 726 658 674 658 L452 658 L314 764 C300 775 280 765 280 747 L280 658 L350 658 C298 658 256 616 256 564 Z" fill="#FFFFFF"/>
+  <!-- Three calm message lines / dots inside bubble -->
+  <rect x="352" y="376" width="220" height="36" rx="18" fill="#0F6E6B"/>
+  <rect x="352" y="456" width="320" height="36" rx="18" fill="#0F6E6B" opacity="0.55"/>
+  <!-- Warm amber agent spark badge at top-right -->
+  <circle cx="728" cy="292" r="92" fill="#FBEFD9" stroke="#0F6E6B" stroke-width="16"/>
+  <path d="M728 232 L742 278 L788 292 L742 306 L728 352 L714 306 L668 292 L714 278 Z" fill="#7A4E0D"/>
+</svg>
