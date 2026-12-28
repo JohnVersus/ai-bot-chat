@@ -1,31 +1,62 @@
 use std::process::Command;
 
-fn run(args: &[&str]) -> String {
-    let output = Command::new(env!("CARGO_BIN_EXE_abc"))
+fn abc(data_dir: &std::path::Path, args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_abc"))
+        .arg("--data-dir")
+        .arg(data_dir)
         .args(args)
         .output()
-        .expect("failed to run abc");
-    assert!(output.status.success(), "abc {args:?} exited with failure");
-    String::from_utf8(output.stdout).expect("stdout is not UTF-8")
+        .expect("failed to run abc")
 }
 
 #[test]
-fn stub_subcommands_report_not_implemented() {
-    let cases: [(&[&str], &str); 6] = [
-        (&["init"], "init"),
-        (&["id"], "id"),
-        (&["link"], "link"),
-        (&["chat"], "chat"),
-        (&["agent", "add"], "agent add"),
-        (&["mailbox", "serve"], "mailbox serve"),
-    ];
-    for (args, name) in cases {
-        assert_eq!(
-            run(args),
-            format!("abc {name}: not implemented yet\n"),
-            "unexpected output for {args:?}"
-        );
-    }
+fn init_id_and_agent_workflow() {
+    let dir = std::env::temp_dir().join(format!("abc-cli-test-{}", uuid::Uuid::new_v4()));
+
+    let out = abc(&dir, &["init", "--name", "John", "--no-passphrase"]);
+    assert!(
+        out.status.success(),
+        "init failed: {:?}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    assert!(stdout.contains("Initialized identity 'John'"));
+
+    let id_out = abc(&dir, &["id", "--offline"]);
+    assert!(
+        id_out.status.success(),
+        "id failed: {:?}",
+        String::from_utf8_lossy(&id_out.stderr)
+    );
+    let id_stdout = String::from_utf8(id_out.stdout).unwrap();
+    assert!(id_stdout.contains("Ticket:      abc1:"));
+
+    let add_out = abc(
+        &dir,
+        &[
+            "agent",
+            "add",
+            "--name",
+            "echo-bot",
+            "--command",
+            "cat",
+            "--disclosure",
+            "Local-Only",
+        ],
+    );
+    assert!(
+        add_out.status.success(),
+        "agent add failed: {:?}",
+        String::from_utf8_lossy(&add_out.stderr)
+    );
+
+    let list_out = abc(&dir, &["agent", "list"]);
+    assert!(list_out.status.success());
+    assert!(String::from_utf8(list_out.stdout)
+        .unwrap()
+        .contains("echo-bot"));
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

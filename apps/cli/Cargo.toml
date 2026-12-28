@@ -13,4 +13,14 @@ path = "src/main.rs"
 
 [dependencies]
 abc-core.workspace = true
+chrono.workspace = true
 clap.workspace = true
+hex.workspace = true
+iroh.workspace = true
+qrcode.workspace = true
+rand.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true
