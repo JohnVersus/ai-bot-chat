@@ -1,6 +1,6 @@
 [package]
 name = "abc-relay"
-description = "Optional blind relay and encrypted mailbox server for AI Bot Chat."
+description = "Optional blind relay and QUIC address discovery server for AI Bot Chat (embeds iroh-relay)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,3 +12,9 @@ name = "abc-relay"
 path = "src/main.rs"
 
 [dependencies]
+iroh-relay = { workspace = true, features = ["server"] }
+rcgen.workspace = true
+rustls.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
