@@ -1,0 +1,61 @@
+/* AI Bot Chat design tokens for the Tauri desktop UI. Generated from design/tokens.json; keep in sync. */
+:root {
+  color-scheme: light dark;
+  --abc-bg: #F7F6F3;
+  --abc-surface: #FFFFFF;
+  --abc-surface-sunken: #EEECE7;
+  --abc-border: #E1DED7;
+  --abc-text: #1B1D1F;
+  --abc-text-muted: #5F6368;
+  --abc-accent: #0F6E6B;
+  --abc-on-accent: #FFFFFF;
+  --abc-bubble-outgoing: #D8EEEB;
+  --abc-bubble-incoming: #FFFFFF;
+  --abc-agent: #7A4E0D;
+  --abc-agent-container: #FBEFD9;
+  --abc-verified: #1E7A46;
+  --abc-warning: #8A5A00;
+  --abc-danger: #B3261E;
+  --abc-space-xxs: 2px;
+  --abc-space-xs: 4px;
+  --abc-space-sm: 8px;
+  --abc-space-md: 12px;
+  --abc-space-lg: 16px;
+  --abc-space-xl: 24px;
+  --abc-space-xxl: 32px;
+  --abc-radius-sm: 6px;
+  --abc-radius-md: 10px;
+  --abc-radius-lg: 16px;
+  --abc-radius-bubble: 18px;
+  --abc-radius-pill: 999px;
+  --abc-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --abc-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --abc-duration-fast: 120ms;
+  --abc-duration-standard: 200ms;
+  --abc-duration-emphasized: 320ms;
+  --abc-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --abc-bg: #111315;
+    --abc-surface: #1A1D20;
+    --abc-surface-sunken: #0C0E10;
+    --abc-border: #2C3136;
+    --abc-text: #ECEDEF;
+    --abc-text-muted: #A3A8AE;
+    --abc-accent: #5CC8C2;
+    --abc-on-accent: #06201F;
+    --abc-bubble-outgoing: #1E3F3D;
+    --abc-bubble-incoming: #23272B;
+    --abc-agent: #F0BE6A;
+    --abc-agent-container: #3A2E17;
+    --abc-verified: #6FD39A;
+    --abc-warning: #F0BE6A;
+    --abc-danger: #FF8A80;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
