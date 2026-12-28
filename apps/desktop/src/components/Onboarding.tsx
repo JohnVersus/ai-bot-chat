@@ -111,7 +111,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
     setAgentName("echo-bot");
     setAgentDisclosure("Local-Only");
     setAgentKind("command");
-    setAgentTarget('sh -c "cat | sed 's/^/echo: /'"');
+    setAgentTarget('sed "s/^/echo: /"');
     setError(null);
   };
 
@@ -557,7 +557,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                 <div className="summary-row">
                   <span className="summary-label">Relay</span>
                   <span className="summary-value" style={{ fontFamily: "var(--abc-font-mono)", fontSize: 12 }}>
-                    {myId.relay_url.replace(/^https?:\/\//, "")}
+                    {myId.relay_url.replace("https://", "").replace("http://", "")}
                   </span>
                 </div>
                 {addedLabel && (
