@@ -1,0 +1,31 @@
+{
+  "version": "0.1.2",
+  "notes": "Check for updates in Settings > Updates.\nDownload and install signed updates directly in the app on macOS and Linux AppImage.",
+  "pub_date": "2026-12-29T06:27:13Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMXB3cnJudXh0ZVJWcnByQldqcmppQ1FFdlhUNkYxdjNsditXL1g0cU1ITnJUaVlJUW5vWkNhR01lYjJUVloyeWFvOWtuSDl3SU8wWjNmd0dqaVdIUGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1ODI5CWZpbGU6QUkgQm90IENoYXQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4yCnd1dnZlcmJheHJaSkorWHB3MHBNWERvMW9MWUtJRkNYNURoajlkc244Y080dWQzZUVuWGxSdDVENEQySEljbUtGWDl3VEd4SDJTeWhxampZUGdXVkJRPT0K",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_universal.app.tar.gz"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMXB3cnJudXh0ZVJWcnByQldqcmppQ1FFdlhUNkYxdjNsditXL1g0cU1ITnJUaVlJUW5vWkNhR01lYjJUVloyeWFvOWtuSDl3SU8wWjNmd0dqaVdIUGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1ODI5CWZpbGU6QUkgQm90IENoYXQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4yCnd1dnZlcmJheHJaSkorWHB3MHBNWERvMW9MWUtJRkNYNURoajlkc244Y080dWQzZUVuWGxSdDVENEQySEljbUtGWDl3VEd4SDJTeWhxampZUGdXVkJRPT0K",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_universal.app.tar.gz"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMWw3WFI2NFphQXVEdTJQZnQ3Ritac0JHZkV5dmZpZTNkaU15bUlzRjVXWmhuMDkxWkJ6VXlIblQrZk5xM201OEliUGlYbDRMdExqTU1HTkhhOSs2c2dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NjMyCWZpbGU6QUkgQm90IENoYXRfMC4xLjJfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjowLjEuMgpTU0pZVUw0aUl1dCtwZytIN1BKYjRTN1ZZNVZMOGcwSXp1VHkwWkh2Tk5TUlZqb0k5dnd2MnRkekFFTERHeUtzSTBlQ0ZHSlRUemRsLzlWRVdMSUNDZz09Cg==",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_0.1.2_amd64.AppImage"
+    },
+    "darwin-aarch64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMXB3cnJudXh0ZVJWcnByQldqcmppQ1FFdlhUNkYxdjNsditXL1g0cU1ITnJUaVlJUW5vWkNhR01lYjJUVloyeWFvOWtuSDl3SU8wWjNmd0dqaVdIUGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1ODI5CWZpbGU6QUkgQm90IENoYXQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4yCnd1dnZlcmJheHJaSkorWHB3MHBNWERvMW9MWUtJRkNYNURoajlkc244Y080dWQzZUVuWGxSdDVENEQySEljbUtGWDl3VEd4SDJTeWhxampZUGdXVkJRPT0K",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_universal.app.tar.gz"
+    },
+    "darwin-x86_64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMXB3cnJudXh0ZVJWcnByQldqcmppQ1FFdlhUNkYxdjNsditXL1g0cU1ITnJUaVlJUW5vWkNhR01lYjJUVloyeWFvOWtuSDl3SU8wWjNmd0dqaVdIUGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1ODI5CWZpbGU6QUkgQm90IENoYXQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4yCnd1dnZlcmJheHJaSkorWHB3MHBNWERvMW9MWUtJRkNYNURoajlkc244Y080dWQzZUVuWGxSdDVENEQySEljbUtGWDl3VEd4SDJTeWhxampZUGdXVkJRPT0K",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_universal.app.tar.gz"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRzFrenRLK0QwMWw3WFI2NFphQXVEdTJQZnQ3Ritac0JHZkV5dmZpZTNkaU15bUlzRjVXWmhuMDkxWkJ6VXlIblQrZk5xM201OEliUGlYbDRMdExqTU1HTkhhOSs2c2dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NjMyCWZpbGU6QUkgQm90IENoYXRfMC4xLjJfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjowLjEuMgpTU0pZVUw0aUl1dCtwZytIN1BKYjRTN1ZZNVZMOGcwSXp1VHkwWkh2Tk5TUlZqb0k5dnd2MnRkekFFTERHeUtzSTBlQ0ZHSlRUemRsLzlWRVdMSUNDZz09Cg==",
+      "url": "https://github.com/JohnVersus/ai-bot-chat/releases/download/desktop-v0.1.2/AI.Bot.Chat_0.1.2_amd64.AppImage"
+    }
+  }
+}
