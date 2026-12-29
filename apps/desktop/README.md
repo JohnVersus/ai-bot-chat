@@ -19,7 +19,7 @@ Grab the latest release from [GitHub Releases](https://github.com/JohnVersus/ai-
 > **Note:** The macOS `.dmg` is ad-hoc signed and **not Apple-notarized yet**. macOS Gatekeeper will show a warning the first time you open it.
 
 1. Download the universal `.dmg` from [Releases](https://github.com/JohnVersus/ai-bot-chat/releases) and drag **AI Bot Chat** into **Applications**.
-2. On first launch, **right-click** **AI Bot Chat** in Applications and choose **Open**, then click **Open** in the dialog.
+2. If macOS blocks the app on first launch, open **System Settings > Privacy & Security** and choose **Open Anyway**.
 3. Alternatively, run this command in Terminal once:
    ```sh
    xattr -dr com.apple.quarantine "/Applications/AI Bot Chat.app"
@@ -36,6 +36,14 @@ Grab the latest release from [GitHub Releases](https://github.com/JohnVersus/ai-
   ```sh
   sudo dpkg -i ai-bot-chat_*.deb
   ```
+
+## Updates
+
+Open **Settings > Updates** and choose **Check for updates**. The app also checks quietly once per launch after unlocking. On macOS and Linux AppImage, choose **Download and install**, then **Restart now**. The app verifies each update's signature before installing it. Debian and RPM users can download new packages from the releases page.
+
+Versions before 0.1.2 need to install a newer version manually once.
+
+Maintainers: signed releases require the GitHub Actions secrets **TAURI_SIGNING_PRIVATE_KEY** and **TAURI_SIGNING_PRIVATE_KEY_PASSWORD**. Update [release-notes.json](release-notes.json) when preparing a release. The workflow publishes the complete update manifest to the release and to the dedicated **desktop-updates** branch. Losing the signing key prevents existing installations from accepting future updates.
 
 ## Local development
 

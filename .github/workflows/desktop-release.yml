@@ -70,6 +70,8 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPIMAGE_EXTRACT_AND_RUN: 1
         with:
           projectPath: apps/desktop
@@ -80,10 +82,12 @@ jobs:
 
             End-to-end encrypted, peer-to-peer chat where humans and AI agents share one inbox.
 
+            Check for updates in **Settings > Updates**. On Linux, in-app installation works with the AppImage.
+
             ### macOS installation (not notarized yet)
             This build is ad-hoc signed and **not yet Apple-notarized**, so macOS Gatekeeper will warn on first launch:
             1. Open the `.dmg` and drag **AI Bot Chat** to **Applications**.
-            2. Right-click **AI Bot Chat** in Applications and choose **Open** (then click **Open** again).
+            2. If macOS blocks the app, open **System Settings > Privacy & Security** and choose **Open Anyway**.
             3. Or remove the quarantine flag in Terminal:
                ```sh
                xattr -dr com.apple.quarantine "/Applications/AI Bot Chat.app"
@@ -92,6 +96,26 @@ jobs:
             ### Linux installation
             - **AppImage:** `chmod +x *.AppImage && ./AI\ Bot\ Chat_*.AppImage`
             - **Debian / Ubuntu:** `sudo dpkg -i *.deb`
+          includeUpdaterJson: true
+          retryAttempts: 2
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish-updater:
+    name: Publish updater manifest
+    needs: publish-tauri
+    runs-on: ubuntu-22.04
+    concurrency:
+      group: desktop-updater-manifest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify updates and publish latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node apps/desktop/scripts/finalize-release.cjs

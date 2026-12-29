@@ -4,7 +4,9 @@ import { AddModal } from "./components/AddModal";
 import { ChatView, getInitials } from "./components/ChatView";
 import { PlusIcon, SettingsIcon, SparkIcon } from "./components/Icons";
 import { Onboarding } from "./components/Onboarding";
-import { SettingsModal } from "./components/SettingsModal";
+import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
+import { UpdateBanner } from "./components/Updates";
+import { checkOnLaunch } from "./updates";
 import { UnlockScreen } from "./components/UnlockScreen";
 import type { AppStatus, ConversationSummary, StoredMessage } from "./types";
 
@@ -26,6 +28,7 @@ export const App: React.FC = () => {
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState<"contact" | "agent" | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
   const [agentErrors, setAgentErrors] = useState<Record<string, string>>({});
 
   const refreshStatusAndConvs = useCallback(async (selectRoom?: string) => {
@@ -92,6 +95,16 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  const readyForUpdates = !!status && status.initialized && !status.locked;
+  useEffect(() => {
+    if (readyForUpdates) checkOnLaunch();
+  }, [readyForUpdates]);
+
+  const openSettings = (tab: SettingsTab = "profile") => {
+    setSettingsTab(tab);
+    setShowSettings(true);
+  };
+
   if (!status) {
     return (
       <div className="centered-shell">
@@ -145,7 +158,7 @@ export const App: React.FC = () => {
             <button
               className="icon-btn"
               title="Settings"
-              onClick={() => setShowSettings(true)}
+              onClick={() => openSettings()}
               aria-label="Settings"
             >
               <SettingsIcon />
@@ -257,7 +270,7 @@ export const App: React.FC = () => {
               <button className="btn btn-secondary" onClick={() => setShowAdd("agent")}>
                 Add agent
               </button>
-              <button className="btn btn-ghost" onClick={() => setShowSettings(true)}>
+              <button className="btn btn-ghost" onClick={() => openSettings()}>
                 Show my ID
               </button>
             </div>
@@ -276,8 +289,14 @@ export const App: React.FC = () => {
         />
       )}
 
+      <UpdateBanner
+        hidden={showSettings || showAdd !== null}
+        onOpenUpdates={() => openSettings("updates")}
+      />
+
       {showSettings && (
         <SettingsModal
+          initialTab={settingsTab}
           onClose={() => setShowSettings(false)}
           onLocked={() => {
             setShowSettings(false);

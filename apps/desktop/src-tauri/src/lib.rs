@@ -1,5 +1,6 @@
 mod commands;
 mod state;
+mod updates;
 
 use abc_core::identity::Identity;
 use abc_core::storage::Store;
@@ -18,7 +19,11 @@ pub fn run() {
 
     let app_state = AppState::new();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(tauri_plugin_process::init());
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .manage(app_state)
         .setup(|app| {
             let handle = app.handle().clone();
@@ -55,6 +60,8 @@ pub fn run() {
             commands::delete_agent,
             commands::update_settings,
             commands::change_passphrase,
+            updates::get_update_info,
+            updates::open_release_page,
         ])
         .run(tauri::generate_context!())
         .expect("error while running AI Bot Chat desktop application");

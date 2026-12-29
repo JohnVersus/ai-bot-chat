@@ -1,23 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
+import { UpdatesPanel } from "./Updates";
 import { PrivateIdentity } from "./PrivateIdentity";
 import type { AgentConfig, MyIdInfo } from "../types";
 import { CloseIcon, LockIcon, SparkIcon, TrashIcon } from "./Icons";
 
+export type SettingsTab = "profile" | "network" | "security" | "agents" | "updates";
+
 interface SettingsModalProps {
+  initialTab?: SettingsTab;
   onClose: () => void;
   onLocked: () => void;
   onUpdated: () => void;
 }
 
-type SettingsTab = "profile" | "network" | "security" | "agents";
-
 export const SettingsModal: React.FC<SettingsModalProps> = ({
+  initialTab = "profile",
   onClose,
   onLocked,
   onUpdated,
 }) => {
-  const [tab, setTab] = useState<SettingsTab>("profile");
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [myId, setMyId] = useState<MyIdInfo | null>(null);
   const [agents, setAgents] = useState<AgentConfig[]>([]);
   const [displayName, setDisplayName] = useState("");
@@ -171,7 +174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
         <div className="modal-body">
           <div className="tabs">
-            {(["profile", "network", "security", "agents"] as SettingsTab[]).map((t) => (
+            {(["profile", "network", "security", "agents", "updates"] as SettingsTab[]).map((t) => (
               <button
                 key={t}
                 className={`tab-btn ${tab === t ? "active" : ""}`}
@@ -183,6 +186,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 {t === "profile"
                   ? "Profile & ID"
+                  : t === "updates"
+                  ? "Updates"
                   : t === "network"
                   ? "Relay"
                   : t === "security"
@@ -323,6 +328,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
           )}
+
+          {tab === "updates" && <UpdatesPanel />}
 
           {tab === "agents" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
