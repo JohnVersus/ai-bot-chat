@@ -10,12 +10,18 @@ on:
         description: "Release tag name (e.g. desktop-v0.1.0)"
         required: false
         default: "desktop-v0.1.0"
+      manifest_only:
+        description: "Only republish the updater manifest for an existing release"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   publish-tauri:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.manifest_only }}
     name: Build & release (${{ matrix.platform }})
     runs-on: ${{ matrix.platform }}
     strategy:
@@ -105,6 +111,7 @@ jobs:
   publish-updater:
     name: Publish updater manifest
     needs: publish-tauri
+    if: ${{ !cancelled() && (needs.publish-tauri.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.manifest_only && needs.publish-tauri.result == 'skipped')) }}
     runs-on: ubuntu-22.04
     concurrency:
       group: desktop-updater-manifest

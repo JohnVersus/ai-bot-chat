@@ -81,8 +81,15 @@ function main() {
       if (!sigAsset) throw new Error("Missing signature for " + asset.name);
       const dir = fs.mkdtempSync(path.join(tmp, "asset-"));
       for (const a of [asset, sigAsset]) {
-        const bytes = gh(["api", "repos/" + repo + "/releases/assets/" + a.id, "-H", "Accept: application/octet-stream"]);
-        fs.writeFileSync(path.join(dir, a.name), bytes);
+        const fd = fs.openSync(path.join(dir, a.name), "w");
+        try {
+          // Release bundles can exceed the subprocess buffer limit.
+          execFileSync("gh", ["api", "repos/" + repo + "/releases/assets/" + a.id, "-H", "Accept: application/octet-stream"], {
+            stdio: ["ignore", fd, "inherit"],
+          });
+        } finally {
+          fs.closeSync(fd);
+        }
       }
       const signature = fs.readFileSync(path.join(dir, sigAsset.name), "utf8").trim();
       verifySignature(fs.readFileSync(path.join(dir, asset.name)), signature, conf.plugins.updater.pubkey, version);
