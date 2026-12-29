@@ -134,8 +134,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({
               <div>
                 <h1 className="onboarding-title">Welcome to AI Bot Chat</h1>
                 <p className="onboarding-subtitle" style={{ marginTop: 6 }}>
-                  One calm, private inbox where people and AI agents talk directly—without
-                  giving a third party your messages.
+                  One calm, private inbox where people and AI agents talk directly.
+                  No third party gets your messages.
                 </p>
               </div>
               <div className="feature-list">

@@ -22,6 +22,7 @@ Read [`docs/DESIGN.md`](../../../docs/DESIGN.md) first and take every colour, sp
 - Status is never colour-only; pair colour with text or an icon.
 - Keep chrome minimal: borders, dividers and badges only when they convey information.
 - Motion only in response to user actions, and respect Reduce Motion.
+- **Never use em dashes (U+2014) in app copy**, including onboarding, settings, CLI output, help text and errors. Rewrite the sentence with a comma, period, colon or parentheses, or reword it naturally. Do not substitute a hyphen, double hyphen or en dash.
 - Plain, specific copy. Errors say what happened and how to fix it. Empty states offer the next step.
 - CLI: no escape codes for non-TTY output, `NO_COLOR`, `TERM=dumb` or `CLICOLOR=0`; keep existing machine-readable output stable (tickets on their own, labels scripts may grep).
 
@@ -34,6 +35,7 @@ Read [`docs/DESIGN.md`](../../../docs/DESIGN.md) first and take every colour, sp
 - [ ] Empty, loading and error states exist and are helpful.
 - [ ] Accessibility: labels on icon buttons, scalable text, focus states, touch-target sizes.
 - [ ] Platform conventions are respected (HIG on Apple, Material 3 on Android, desktop keyboard use, terminal colour etiquette).
+- [ ] No em dashes in any user-facing app text.
 - [ ] CLI output checked in a TTY, piped, and with `NO_COLOR=1`.
 
 ## Credits

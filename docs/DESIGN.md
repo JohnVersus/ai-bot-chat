@@ -62,6 +62,11 @@ Nothing below 11. Keep message lines readable; on wide desktop windows cap the t
 - **Touch targets:** at least 44×44 pt on iOS and 48×48 dp on Android.
 - **Motion:** 120 ms for small state changes, 200 ms standard, 320 ms for larger transitions, standard easing `cubic-bezier(0.2, 0, 0, 1)`. Animate only in response to the user (sending, opening, expanding). Respect Reduce Motion by crossfading or skipping the animation.
 
+## Writing and copy
+- **Never use em dashes (U+2014) in app copy.** This applies to every user-facing string in the desktop app, CLI, core messages, mobile apps, onboarding, settings, help text and errors.
+- Rewrite the sentence with a comma, period, colon or parentheses, or reword it naturally. Do not simply replace the em dash with a hyphen.
+- Do not use en dashes (U+2013) or double hyphens as substitutes for em dashes in sentences.
+
 ## Chat patterns
 
 ### Message bubbles

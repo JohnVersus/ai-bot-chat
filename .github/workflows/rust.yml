@@ -6,6 +6,7 @@ on:
     paths:
       - "crates/**"
       - "apps/cli/**"
+      - "apps/desktop/**"
       - "server/**"
       - "Cargo.*"
       - "rust-toolchain.toml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "crates/**"
       - "apps/cli/**"
+      - "apps/desktop/**"
       - "server/**"
       - "Cargo.*"
       - "rust-toolchain.toml"
