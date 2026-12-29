@@ -2,7 +2,7 @@
 
 [package]
 name = "ai-bot-chat-desktop"
-version = "0.1.0"
+version = "0.1.1"
 description = "AI Bot Chat desktop app (macOS and Linux)"
 authors = ["AI Bot Chat contributors"]
 edition = "2021"
