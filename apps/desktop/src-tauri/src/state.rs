@@ -109,8 +109,8 @@ pub fn render_qr_svg(data: &str) -> Result<String, String> {
         .render::<svg::Color>()
         .quiet_zone(true)
         .min_dimensions(200, 200)
-        .dark_color(svg::Color("currentColor"))
-        .light_color(svg::Color("transparent"))
+        .dark_color(svg::Color("#000000"))
+        .light_color(svg::Color("#ffffff"))
         .build())
 }
 
@@ -364,6 +364,8 @@ mod tests {
         let svg = render_qr_svg("abc1:test-ticket-payload").unwrap();
         assert!(svg.contains("<svg"));
         assert!(svg.contains("</svg>"));
+        assert!(svg.contains("#000000"));
+        assert!(svg.contains("#ffffff"));
     }
 
     #[test]

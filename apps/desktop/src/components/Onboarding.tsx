@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { api } from "../api";
+import { PrivateIdentity } from "./PrivateIdentity";
 import type { MyIdInfo } from "../types";
-import { CheckIcon, CopyIcon, LockIcon, ShieldCheckIcon, SparkIcon } from "./Icons";
+import { LockIcon, ShieldCheckIcon, SparkIcon } from "./Icons";
 
 interface OnboardingProps {
   defaultRelayUrl: string;
@@ -71,7 +72,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy automatically. Select the ticket text and press Cmd/Ctrl+C.");
+      setError("Could not copy automatically. Reveal the ticket, select the text and press Cmd/Ctrl+C.");
     }
   };
 
@@ -360,21 +361,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                   into their app or CLI to start an encrypted conversation with you.
                 </p>
               </div>
-              <div className="qr-card">
-                <div
-                  className="qr-svg"
-                  dangerouslySetInnerHTML={{ __html: myId.qr_svg }}
-                  aria-label="Your AI Bot Chat QR code"
-                />
-                <div className="ticket-row">
-                  <div className="ticket-box" title={myId.ticket}>
-                    {myId.ticket}
-                  </div>
-                  <button className="btn btn-secondary" onClick={handleCopyTicket}>
-                    {copied ? <CheckIcon /> : <CopyIcon />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                </div>
+              <PrivateIdentity id={myId} copied={copied} onCopy={handleCopyTicket}>
                 <div className="sidebar-status">
                   <span className={`status-dot ${myId.online ? "online" : "offline"}`} />
                   <span>
@@ -383,7 +370,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                       : "Connecting to relay in background"}
                   </span>
                 </div>
-              </div>
+              </PrivateIdentity>
               {error && <div className="error-banner">{error}</div>}
               <div className="onboarding-footer">
                 <span className="field-hint">Always available in Settings</span>

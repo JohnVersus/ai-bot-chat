@@ -114,6 +114,8 @@ Nothing below 11. Keep message lines readable; on wide desktop windows cap the t
 - Desktop conventions: a sidebar with the conversation list and a thread pane; standard window controls; keyboard shortcuts (Cmd/Ctrl+K to search, Cmd/Ctrl+N for a new chat); visible focus styles.
 - If using a component library such as shadcn/ui, map its theme variables to the ABC tokens instead of its defaults, and keep native-feeling density (compact rows, 13–14 px UI text).
 
+- Show the user's desktop QR code and share ticket hidden by default, with explicit reveal and hide controls. Keep Copy available while the ticket is hidden. Revealed QR codes are black on white with a white margin in both themes, and an enlarged view makes scanning easier.
+
 ### iOS (SwiftUI)
 - Use [`apps/ios/Theme/ABCTheme.swift`](../apps/ios/Theme/ABCTheme.swift) semantic colours, which resolve light and dark automatically.
 - Follow the Human Interface Guidelines: system navigation (tab bar or navigation stack), large titles on top-level screens, SF Symbols, system materials, Dynamic Type, 44 pt targets, and the edge-swipe back gesture.

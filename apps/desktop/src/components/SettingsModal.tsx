@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
+import { PrivateIdentity } from "./PrivateIdentity";
 import type { AgentConfig, MyIdInfo } from "../types";
-import { CheckIcon, CloseIcon, CopyIcon, LockIcon, SparkIcon, TrashIcon } from "./Icons";
+import { CloseIcon, LockIcon, SparkIcon, TrashIcon } from "./Icons";
 
 interface SettingsModalProps {
   onClose: () => void;
@@ -64,7 +65,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy automatically. Select the ticket and press Cmd/Ctrl+C.");
+      setError("Could not copy automatically. Reveal the ticket, select the text and press Cmd/Ctrl+C.");
     }
   };
 
@@ -196,22 +197,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {tab === "profile" && myId && (
             <form onSubmit={handleSaveSettings} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div className="qr-card">
-                <div
-                  className="qr-svg"
-                  style={{ width: 156, height: 156 }}
-                  dangerouslySetInnerHTML={{ __html: myId.qr_svg }}
-                />
-                <div className="ticket-row">
-                  <div className="ticket-box" title={myId.ticket}>
-                    {myId.ticket}
-                  </div>
-                  <button type="button" className="btn btn-secondary" onClick={handleCopy}>
-                    {copied ? <CheckIcon /> : <CopyIcon />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                </div>
-              </div>
+              <PrivateIdentity id={myId} copied={copied} onCopy={handleCopy} />
               <div className="field">
                 <label className="field-label" htmlFor="set-name">Display name</label>
                 <input

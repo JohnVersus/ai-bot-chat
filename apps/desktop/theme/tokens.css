@@ -16,6 +16,8 @@
   --abc-verified: #1E7A46;
   --abc-warning: #8A5A00;
   --abc-danger: #B3261E;
+  --abc-qr-dark: #000000;
+  --abc-qr-light: #FFFFFF;
   --abc-space-xxs: 2px;
   --abc-space-xs: 4px;
   --abc-space-sm: 8px;
@@ -53,6 +55,8 @@
     --abc-verified: #6FD39A;
     --abc-warning: #F0BE6A;
     --abc-danger: #FF8A80;
+    --abc-qr-dark: #000000;
+    --abc-qr-light: #FFFFFF;
   }
 }
 
